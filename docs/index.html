@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ABPS / E-KYC — ग्रामपंचायत अपडेट</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#174a7e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ABPS E-KYC">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/favicon-48.png">
+<style>
+:root{font-family:Arial,'Noto Sans Devanagari',sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#174a7e;overflow:hidden}
+#frame{position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#f3f6fb}
+#boot{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(135deg,#174a7e,#1f7a8c 55%,#2e9e6b);color:#fff;text-align:center;padding:24px;transition:opacity .35s}
+#boot.gone{opacity:0;pointer-events:none}
+#boot img{width:96px;height:96px;border-radius:22px;box-shadow:0 8px 24px #0005}
+#boot h1{font-size:20px;margin:0}
+.spin{width:30px;height:30px;border:4px solid #fff5;border-top-color:#fff;border-radius:50%;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+#boot a{color:#fff;font-size:14px;opacity:.9}
+#boot .err{background:#fff;color:#7a1f1f;border-radius:12px;padding:14px;max-width:420px;font-size:15px;line-height:1.6;text-align:left}
+#ib{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:20;max-width:560px;margin:auto;background:#fff;border-radius:16px;box-shadow:0 10px 34px #0006;border-top:5px solid #1f9d55;padding:12px 14px;display:none;gap:12px;align-items:center}
+#ib.show{display:flex}
+#ib img{width:52px;height:52px;border-radius:12px;flex:none}
+#ib .t{flex:1;font-size:15px;line-height:1.45;color:#172033}#ib .t b{font-size:16px}
+#ib .t small{display:block;color:#51607a;font-size:13px;margin-top:2px}
+#ib .btns{display:flex;flex-direction:column;gap:6px}
+#ib button{font:inherit;font-weight:bold;border:0;border-radius:10px;padding:11px 14px;cursor:pointer;white-space:nowrap}
+#ib .go{background:#1f9d55;color:#fff;font-size:16px}#ib .later{background:#e8eef5;color:#17324d;font-size:13px;padding:7px 10px}
+#ib.ios{align-items:flex-start}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;max-width:520px;margin:auto;background:#1f9d55;color:#fff;border-radius:12px;padding:14px;text-align:center;font-weight:bold;display:none}
+@media (min-width:700px){#ib{left:auto;right:18px;margin:0;bottom:18px;width:460px}}
+</style>
+</head>
+<body>
+<iframe id="frame" title="ABPS E-KYC" allow="fullscreen; clipboard-write; clipboard-read"></iframe>
+<div id="boot"><img src="icons/icon-192.png" alt=""><h1>ABPS / E-KYC</h1><div class="spin" id="spin"></div><div id="bootmsg">App लोड होत आहे…</div><a id="direct" href="#" target="_blank" rel="noopener">अडचण असल्यास येथे थेट उघडा</a></div>
+<div id="ib" role="dialog" aria-label="Install"><img src="icons/icon-192.png" alt=""><div class="t" id="ibText"></div><div class="btns"><button class="go" id="ibGo">इंस्टॉल करा</button><button class="later" id="ibLater">नंतर</button></div></div>
+<div id="toast"></div>
+<script src="config.js"></script>
+<script>
+(function(){
+  var cfg=window.APP_CONFIG||{},url=String(cfg.appUrl||'').trim();
+  var frame=document.getElementById('frame'),boot=document.getElementById('boot'),bootmsg=document.getElementById('bootmsg'),spin=document.getElementById('spin'),direct=document.getElementById('direct');
+  var ib=document.getElementById('ib'),ibText=document.getElementById('ibText'),ibGo=document.getElementById('ibGo'),ibLater=document.getElementById('ibLater'),toastEl=document.getElementById('toast');
+  var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: minimal-ui)').matches)||navigator.standalone===true;
+  var ua=navigator.userAgent||'',isIOS=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  function toast(t){toastEl.textContent=t;toastEl.style.display='block';setTimeout(function(){toastEl.style.display='none';},4500);}
+
+  /* ---- अॅप (Apps Script) उघडणे ---- */
+  if(!/^https:\/\/script\.google\.com\/(macros\/s\/|a\/)/.test(url)&&!/^https?:\/\/(localhost|127\.0\.0\.1)/.test(url)){
+    spin.style.display='none';direct.style.display='none';
+    bootmsg.innerHTML='<div class="err"><b>सेटअप अपूर्ण आहे.</b><br>docs/config.js मध्ये <code>appUrl</code> ला तुमच्या Apps Script Web App ची URL (https://script.google.com/macros/s/…/exec) पेस्ट करा.</div>';
+  }else{
+    frame.src=url+(url.indexOf('?')<0?'?':'&')+'pwa=1';direct.href=url;
+    var done=false;frame.addEventListener('load',function(){if(done)return;done=true;setTimeout(function(){boot.classList.add('gone');},500);});
+    setTimeout(function(){if(!done){bootmsg.textContent='App उघडायला वेळ लागत आहे… इंटरनेट तपासा.';}},9000);
+  }
+  window.addEventListener('offline',function(){toast('⚠ इंटरनेट बंद आहे.');});
+  window.addEventListener('online',function(){toast('✅ इंटरनेट परत आले.');});
+
+  /* ---- Service worker ---- */
+  if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
+
+  /* ---- इंस्टॉल सूचना ---- */
+  if(standalone)return;                                            // आधीच अॅप म्हणून उघडले आहे
+  var snoozed=false;try{snoozed=sessionStorage.getItem('abpsIbLater')==='1';}catch(e){}
+  var deferred=null;
+  function show(html,ios){ibText.innerHTML=html;ib.classList.toggle('ios',!!ios);ibGo.style.display=ios?'none':'';ibLater.textContent=ios?'ठीक आहे':'नंतर';if(!snoozed)ib.classList.add('show');}
+  function hide(){ib.classList.remove('show');}
+  ibLater.onclick=function(){snoozed=true;try{sessionStorage.setItem('abpsIbLater','1');}catch(e){}hide();};
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;show('<b>📲 हे App इंस्टॉल करा</b><small>मोबाईल / PC च्या होम स्क्रीनवर App सारखे उघडेल.</small>');});
+  ibGo.onclick=function(){
+    if(!deferred)return;deferred.prompt();
+    Promise.resolve(deferred.userChoice).then(function(c){deferred=null;if(c&&c.outcome==='accepted'){hide();}else{toast('इंस्टॉल रद्द केले. नंतर पुन्हा करू शकता.');}});
+  };
+  window.addEventListener('appinstalled',function(){deferred=null;hide();toast('✅ App इंस्टॉल झाले! होम स्क्रीन / Start मेनूमधून उघडा.');});
+  if(isIOS){show('<b>📲 App म्हणून जोडा</b><small>Safari मध्ये खालील <b>Share ⬆︎</b> बटन दाबा → <b>Add to Home Screen (होम स्क्रीनवर जोडा)</b> → <b>Add</b>.</small>',true);}
+
+})();
+</script>
+</body>
+</html>

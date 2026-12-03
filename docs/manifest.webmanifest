@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "ABPS / E-KYC — ग्रामपंचायत अपडेट",
+  "short_name": "ABPS E-KYC",
+  "description": "ग्रामपंचायत ABPS / E-KYC माहिती अपडेट अॅप",
+  "lang": "mr",
+  "dir": "ltr",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#174a7e",
+  "theme_color": "#174a7e",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
